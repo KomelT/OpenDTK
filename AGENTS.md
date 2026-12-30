@@ -1,0 +1,21 @@
+# Navodila za OpenDTK
+
+## Kartografski slog
+
+- **Brez izrecne potrditve uporabnika slog ne sme odstopati od topografskega ključa DTK 25.** Merodajen je [ključ v repozitoriju](style/topografski-znaki-za-dtk25-raster.pdf); pred spremembo poišči ustrezen znak in stran (za ceste: konec 1. in začetek 2. strani). Ohrani obliko, barvno vlogo in relativno debelino, vzorec črt ter razlikovanje med znaki. Pri merilu približno 1 : 25.000 mora biti znak prepoznaven kot isti znak iz ključa.
+- [Originalni raster DTK 25](https://rkj.gitpage.si/rkj-maps/) je za vizualno kontrolo gostote, velikosti in berljivosti, ne za spreminjanje pravil ključa ali prevzemanje geometrije. Razlike med starim rastrom in novimi podatki OSM niso nujno napake sloga.
+- **Če se prikaz istega znaka na originalnih rastrskih tajlih DTK 25 razlikuje od ključa, vprašaj uporabnika, kateremu viru naj slediš.** Navedi stran ključa, primer na rastru (lokacija in povečava) ter konkretno razliko. Ne izberi sam in ne spreminjaj tega znaka, dokler uporabnik ne odgovori. Odločitev zapiši v [`style/openDtkStyle.md`](style/openDtkStyle.md), da za isti primer ni treba ponovno spraševati.
+- **Dogovorjena izjema za utrjene ceste:** navadne ceste imajo svetlo nevtralno polnilo s temnima robovoma po referenčnem rastru (npr. Idrija), ne rumenega kot v natisnjenem ključu. `surface=paved` ne spremeni barve. Rumeno obdrži za avtocesto in hitro cesto.
+- Ne izmišljaj si nadomestnega znaka. Kadar podatki ne ločijo dveh znakov, uporabi manj specifičen znak **iz ključa**, če je pomensko ustrezen; sicer prikaz odloži in dokumentiraj manjkajoč atribut. Ne sklepaj o širini iz `tracktype`, o podlagi iz cestnega ranga ali o številu zgrajenih vozišč iz `oneway`.
+- V aktivnem slogu ohrani kratke slovenske ID-je slojev (`pespot`, `kolovoz`, `lokalna_cesta` …). Dodaj opisno pripono za rob, most ali predor. Obstoječi ID spremeni le, če zavaja o pomenu znaka; spremembo zapiši v dokumentacijo.
+- V [`style/openDtkStyle.md`](style/openDtkStyle.md) zapiši stran ključa, preslikavo `OSM → MVT → znak`, uporabljene približke in nepokrite znake. Prilagajanje velikosti in gostote drugim povečavam ne sme spremeniti pomena znaka.
+
+## Podatki in preverjanje
+
+- **Vsako prilagoditev in vsak nov nabor podatkov dokumentiraj ter navedi vire.** Kartografske spremembe zapiši v [`style/openDtkStyle.md`](style/openDtkStyle.md), druge spremembe pa v pripadajočo projektno dokumentacijo. Pri podatkih zapiši, katere atribute ali geometrijo smo prevzeli, iz katerega vira (izdajatelj, povezava, razdelek ter izdaja ali datum, če so znani), in kako smo jih povezali, preračunali ali posplošili. Zabeleži tudi odločitev uporabnika, izjeme, manjkajoče podatke in zahtevano navedbo vira. Jasno loči prevzete podatke od izpeljanih vrednosti in nastavitev sloga.
+
+- [Aktivni slog](app/src/styles/openDTK.ts) je v `app/src/styles/`; `tilemaker/static/style.json` je namenjen pregledu tajlov. Pravila izpisa podatkov sodijo v `tilemaker/process.lua`, shema slojev in povečave tajlov pa v `tilemaker/config.json`.
+- **Plastnice GURS so statičen vir.** Pri spremembah sloga spreminjaj samo pravila prikaza v MapLibre, ne geometrije, višinskih atributov ali konfiguracije uvoza plastnic. Pri prihodnjih obnovah OSM ponovno uporabi že izdelane plastnice; ne preračunavaj jih. Če ju obstoječi postopek ne zna ločiti, tega ne obidi s polnim rebuildom brez dogovora.
+- Pred spremembo filtra preveri dejanski izvoz atributov, tipe vrednosti, manjkajoče oznake in `minzoom` v MVT. Če zadostujejo obstoječi atributi, ne generiraj tajlov znova. Spremembe Lua preveri na majhnem vzorcu; polne regeneracije ne izvajaj samodejno in ne prepiši obstoječega `data.mbtiles` brez dogovora. V poročilu loči, kaj deluje s trenutnimi tajli in kaj zahteva nove.
+- Slog preveri z `cd app && npm run build && npm run lint` ter v sinhronizirani primerjavi pri približno 1 : 25.000. Za ceste uporabi Idrijo in Razdrto; preveri tudi vrstni red predorov, površinskih cest in mostov. Za vodovje in relief sta izhodišči Bohinj in Koper.
+- Ohrani navedbe virov (OSM, GURS in druge uporabljene podatke). Ne dodajaj generiranih tajlov, vhodnih izvlečkov ali referenčnega rastra v Git. Ne posegaj v nepovezane spremembe uporabnika.

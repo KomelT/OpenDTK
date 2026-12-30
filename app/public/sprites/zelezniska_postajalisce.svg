@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="7" viewBox="0 0 28 7">
+  <!-- DTK 25, str. 2: halt; track axis is centered at y=3. -->
+  <g fill="none" stroke="#211e19" stroke-width="1" stroke-linecap="square">
+    <path d="M0 3h27M3 1v5M24 1v5"/>
+    <rect x="7.5" y="0.5" width="13" height="2" fill="#fffdf5"/>
+  </g>
+</svg>

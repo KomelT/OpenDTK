@@ -217,7 +217,6 @@ end
 
 -- Process way tags
 
-majorRoadValues = Set { "motorway", "trunk", "primary" }
 z9RoadValues  = Set { "secondary", "motorway_link", "trunk_link" }
 z10RoadValues  = Set { "primary_link", "secondary_link" }
 z11RoadValues   = Set { "tertiary", "tertiary_link", "busway", "bus_guideway" }
@@ -308,6 +307,7 @@ function relation_scan_function()
 end
 
 function write_to_transportation_layer(minzoom, highway_class, subclass, ramp, service, is_rail, is_road, is_area)
+	local accessMinzoom = 9
 	Layer("transportation", is_area)
 	SetZOrder()
 	Attribute("class", highway_class)
@@ -326,8 +326,18 @@ function write_to_transportation_layer(minzoom, highway_class, subclass, ramp, s
 
 	-- Service
 	if (is_rail or highway_class == "service") and (service and service ~="") then Attribute("service", service) end
+	if is_rail and highway_class == "rail" and subclass ~= "funicular" then
+		-- A missing tracks tag is not evidence that the route is single-track.
+		local tracks = tonumber(Find("tracks"))
+		if tracks == 1 or tracks == 2 then AttributeNumeric("tracks", tracks, 12) end
+		local electrified = Find("electrified")
+		if electrified == "contact_line" or electrified == "rail" or electrified == "yes" then
+			AttributeBoolean("electrified", true, 12)
+		elseif electrified == "no" then
+			AttributeBoolean("electrified", false, 12)
+		end
+	end
 
-	local accessMinzoom = 9
 	if is_road then
 		local oneway = Find("oneway")
 		if oneway == "yes" or oneway == "1" then
@@ -456,9 +466,6 @@ function way_function()
 
 	-- Roads ('transportation' and 'transportation_name')
 	if highway ~= "" or public_transport == "platform" then
-		local access = Find("access")
-		local surface = Find("surface")
-
 		local h = highway
 		local is_road = true
 		if h == "" then
@@ -466,15 +473,14 @@ function way_function()
 				is_road = false
 		end
 		local subclass = nil
-		local under_construction = false
-		if highway == "construction" and construction ~= "" then
+		local under_construction = highway == "construction"
+		if under_construction and construction ~= "" then
 				h = construction
-				under_construction = true
 		end
 		local minzoom = INVALID_ZOOM
-		if majorRoadValues[h]        then minzoom = 4
+		if h == "motorway"           then minzoom = 4
 		elseif h == "trunk"          then minzoom = 5
-		elseif highway == "primary"  then minzoom = 7
+		elseif h == "primary"        then minzoom = 7
 		elseif z9RoadValues[h]       then minzoom = 9
 		elseif z10RoadValues[h]      then minzoom = 10
 		elseif z11RoadValues[h]      then minzoom = 11
@@ -493,14 +499,17 @@ function way_function()
 		-- Links (ramp)
 		local ramp=false
 		if linkValues[h] then
-				local splitHighway = split(highway, "_")
-				highway = splitHighway[1]
-				h = highway
+				h = h:gsub("_link$", "")
 				ramp = true
 		end
 
 		-- Construction
 		if under_construction then
+				if minzoom == INVALID_ZOOM then
+					-- A construction way without a known future class is not a motorway.
+					h = "road"
+					minzoom = 12
+				end
 				h = h .. "_construction"
 		end
 
@@ -828,9 +837,16 @@ function SetEleAttributes()
 end
 
 function SetBrunnelAttributes()
-	if Find("bridge") == "yes" or Find("man_made") == "bridge" then Attribute("brunnel", "bridge")
-	elseif Find("tunnel") == "yes" then Attribute("brunnel", "tunnel")
-	elseif Find("ford")   == "yes" then Attribute("brunnel", "ford")
+	local bridge = Find("bridge")
+	local tunnel = Find("tunnel")
+	if (bridge ~= "" and bridge ~= "no" and bridge ~= "proposed" and bridge ~= "construction")
+	   or Find("man_made") == "bridge" then
+		Attribute("brunnel", "bridge")
+	elseif tunnel == "yes" then
+		-- Galleries and other covered passages are not necessarily tunnels.
+		Attribute("brunnel", "tunnel")
+	elseif Find("ford") == "yes" then
+		Attribute("brunnel", "ford")
 	end
 end
 
@@ -943,21 +959,6 @@ function SetZOrder()
 	end
 	zOrder = zOrder + hwClass
 	ZOrder(zOrder)
-end
-
--- ==========================================================
--- Lua utility functions
-
-function split(inputstr, sep) -- https://stackoverflow.com/a/7615129/4288232
-	if sep == nil then
-		sep = "%s"
-	end
-	local t={} ; i=1
-	for str in string.gmatch(inputstr, "([^"..sep.."]+)") do
-		t[i] = str
-		i = i + 1
-	end
-	return t
 end
 
 -- vim: tabstop=2 shiftwidth=2 noexpandtab

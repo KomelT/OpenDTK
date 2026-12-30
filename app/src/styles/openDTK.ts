@@ -3,6 +3,15 @@ import type {
 	StyleSpecification,
 } from "react-map-gl/maplibre";
 
+import { brnikAip } from "../data/brnik-aip";
+import { d48Grid, koordinatnaMreza } from "./koordinatnaMreza";
+import { letalisce, letaliskePovrsine } from "./letalstvo";
+import { placeLabels } from "./placeLabels";
+import { transportation } from "./transportation";
+import { imenaVodovja, vodovje } from "./vodovje";
+import { visinskeTocke } from "./visinskeTocke";
+import { peakHeights, peakNames } from "./peakNames";
+
 // Documentation: https://maplibre.org/maplibre-style-spec/
 
 export const openDTK: StyleSpecification = {
@@ -12,8 +21,50 @@ export const openDTK: StyleSpecification = {
 		opendtk: {
 			type: "vector",
 			url: `${import.meta.env.VITE_TILEMAKER_SERVER_URL}/spec.json`,
+			attribution: `© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · Plastnice: <a href="https://www.e-prostor.gov.si/">GURS</a> · Širine voznih stez Brnik: <a href="${brnikAip.url}">AIP Slovenija</a>`,
+		},
+		cestni_portali: {
+			type: "geojson",
+			data: `${import.meta.env.VITE_TILEMAKER_SERVER_URL}/cestni-portali.geojson`,
+		},
+		cestni_mostovi: {
+			type: "geojson",
+			data: `${import.meta.env.VITE_TILEMAKER_SERVER_URL}/cestni-mostovi.geojson`,
+		},
+		koordinatna_mreza: {
+			type: "geojson",
+			data: d48Grid,
+			tolerance: 0.1,
+		},
+		coastline: {
+			type: "geojson",
+			data: `${import.meta.env.VITE_TILEMAKER_SERVER_URL}/coastline.geojson`,
+		},
+		elektrificirane_proge: {
+			type: "geojson",
+			data: `${import.meta.env.VITE_TILEMAKER_SERVER_URL}/elektrificirane-proge.geojson`,
+			tolerance: 0.1,
+		},
+		letaliske_steze: {
+			type: "geojson",
+			data: `${import.meta.env.VITE_TILEMAKER_SERVER_URL}/letaliske-steze.geojson`,
+			tolerance: 0.1,
+		},
+		zelezniska_gradnja: {
+			type: "geojson",
+			data: `${import.meta.env.VITE_TILEMAKER_SERVER_URL}/zelezniske-proge-v-gradnji.geojson`,
+		},
+		zelezniske_postaje: {
+			type: "geojson",
+			data: `${import.meta.env.VITE_TILEMAKER_SERVER_URL}/zelezniske-postaje.geojson`,
+		},
+		visinske_tocke: {
+			type: "geojson",
+			data: `${import.meta.env.VITE_TILEMAKER_SERVER_URL}/visinske-tocke.geojson`,
+			attribution: '<a href="https://www.e-prostor.gov.si/dostopi/javni-dostop/">GURS – DTK 25, DMR 1 m, DTM (DVIR pri točki)</a>',
 		},
 	},
+	sprite: `${window.location.origin}${import.meta.env.BASE_URL}sprites/dtk25`,
 	glyphs: `${import.meta.env.VITE_TILEMAKER_SERVER_URL}/fonts/{fontstack}/{range}.pbf`,
 	layers: [
 		{
@@ -43,34 +94,37 @@ openDTK.layers.push(
 	] as LayerSpecification[]),
 );
 
-// Contours
+// DTK 25: solid contours every 10 m, with a heavier line every 50 m.
+// Suppress the 10 m lines in overview zooms to keep steep slopes legible.
 openDTK.layers.push(
 	...([
 		{
 			id: "plastnica",
+			minzoom: 12,
 			type: "line",
 			source: "opendtk",
 			"source-layer": "contour",
 			filter: ["all", ["==", "equidistance", 10]],
 			paint: {
 				"line-color": "#bda754",
-				"line-width": 1,
-				"line-dasharray": [25, 3],
+				"line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.4, 16, 1],
 			},
 		},
 		{
 			id: "glavna-plastnica",
+			minzoom: 10,
 			type: "line",
 			source: "opendtk",
 			"source-layer": "contour",
 			filter: ["all", ["==", "equidistance", 50]],
 			paint: {
 				"line-color": "#bda754",
-				"line-width": 1.5,
+				"line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.6, 16, 1.5],
 			},
 		},
 		{
 			id: "glavna-plastnica-text",
+			minzoom: 13,
 			type: "symbol",
 			source: "opendtk",
 			"source-layer": "contour",
@@ -83,13 +137,15 @@ openDTK.layers.push(
 				"text-allow-overlap": false,
 			},
 			paint: {
-				"text-color": "#d1b97a",
+				"text-color": "#8d7434",
 				"text-halo-color": "#ffffff",
 				"text-halo-width": 1,
 			},
 		},
 	] as LayerSpecification[]),
 );
+
+openDTK.layers.push(...vodovje, ...letaliskePovrsine);
 
 // Buildings
 openDTK.layers.push(
@@ -106,259 +162,24 @@ openDTK.layers.push(
 	] as LayerSpecification[]),
 );
 
-// Waterways
-openDTK.layers.push(
-	...([
-		{
-			id: "potok-kanal-ozji-5m-obcasno-brez-vode",
-			type: "line",
-			source: "opendtk",
-			"source-layer": "waterway",
-			filter: [
-				"all",
-				["in", "class", "canal", "stream"],
-				["!=", "brunnel", "tunnel"],
-				["==", "intermittent", 1],
-			],
-			layout: { "line-cap": "round", visibility: "visible" },
-			paint: {
-				"line-color": "#0069b4",
-				"line-width": 1,
-				"line-dasharray": [7, 2],
-			},
-		},
-		{
-			id: "potok-kanal-ozji-5m",
-			type: "line",
-			source: "opendtk",
-			"source-layer": "waterway",
-			filter: [
-				"all",
-				["in", "class", "canal", "stream"],
-				["!=", "brunnel", "tunnel"],
-				["==", "intermittent", 0],
-			],
-			layout: { "line-cap": "round", visibility: "visible" },
-			paint: {
-				"line-color": "#0069b4",
-				"line-width": 1,
-			},
-		},
-		{
-			id: "vodovje",
-			type: "fill",
-			source: "opendtk",
-			"source-layer": "water",
-			filter: ["==", "$type", "Polygon"],
-			paint: {
-				"fill-color": "#a9b5d6",
-				"fill-outline-color": "#0069b4",
-			},
-		},
-	] as LayerSpecification[]),
-);
+openDTK.layers.push(...transportation, koordinatnaMreza, ...imenaVodovja, ...placeLabels, letalisce);
+openDTK.layers.push(peakHeights, ...visinskeTocke, peakNames);
 
-// Roads
 openDTK.layers.push(
-	...([
-		{
-			id: "pespot",
-			type: "line",
-			source: "opendtk",
-			"source-layer": "transportation",
-			filter: ["all", ["==", "$type", "LineString"], ["in", "class", "path"]],
-			layout: { "line-cap": "square", "line-join": "bevel" },
-			paint: {
-				"line-color": "#000",
-				"line-dasharray": [2, 3],
-			},
+	...(["station", "halt"] as const).map((kind) => ({
+		id: kind === "station" ? "zelezniska_postaja" : "zelezniska_postajalisce",
+		type: "symbol" as const,
+		source: "zelezniske_postaje",
+		minzoom: 12,
+		filter: ["==", ["get", "kind"], kind],
+		layout: {
+			"icon-image": kind === "station" ? "zelezniska_postaja" : "zelezniska_postajalisce",
+			"icon-size": ["interpolate", ["linear"], ["zoom"], 12, 0.55, 13, 0.7, 17, 1],
+			"icon-rotate": ["number", ["get", "angle"], 0],
+			"icon-rotation-alignment": "map",
+			"icon-pitch-alignment": "map",
+			"icon-allow-overlap": true,
+			"icon-ignore-placement": true,
 		},
-		{
-			id: "sirsa-steza",
-			type: "line",
-			source: "opendtk",
-			"source-layer": "transportation",
-			filter: [
-				"all",
-				["==", "$type", "LineString"],
-				["in", "tracktype", "grade5", "grade6"],
-			],
-			layout: { "line-cap": "square", "line-join": "bevel" },
-			paint: {
-				"line-color": "#000",
-				"line-dasharray": [10, 3],
-			},
-		},
-		{
-			id: "slabsi_kolovoz",
-			type: "line",
-			source: "opendtk",
-			"source-layer": "transportation",
-			filter: [
-				"all",
-				["==", "$type", "LineString"],
-				["in", "tracktype", "grade3", "grade4"],
-			],
-			layout: { "line-cap": "square", "line-join": "bevel" },
-			paint: {
-				"line-color": "#000",
-				"line-dasharray": [25, 3],
-			},
-		},
-		{
-			id: "kolovoz",
-			type: "line",
-			source: "opendtk",
-			"source-layer": "transportation",
-			filter: [
-				"all",
-				["==", "$type", "LineString"],
-				["in", "tracktype", "grade1", "grade2"],
-			],
-			layout: { "line-cap": "square", "line-join": "bevel" },
-			paint: {
-				"line-color": "#000",
-			},
-		},
-		{
-			id: "kolovoz2",
-			type: "line",
-			source: "opendtk",
-			"source-layer": "transportation",
-			filter: [
-				"all",
-				["==", "$type", "LineString"],
-				["==", "class", "track"],
-				["!has", "tracktype"],
-			],
-			layout: { "line-cap": "square", "line-join": "bevel" },
-			paint: {
-				"line-color": "#000",
-			},
-		},
-		{
-			id: "lokalna_cesta",
-			type: "line",
-			source: "opendtk",
-			"source-layer": "transportation",
-			filter: ["all", ["==", "$type", "LineString"], ["in", "class", "minor"]],
-			layout: { "line-cap": "square", "line-join": "bevel" },
-			paint: {
-				"line-color": "#000",
-				"line-gap-width": 1,
-			},
-		},
-		{
-			id: "lokalna_cesta_bg",
-			type: "line",
-			source: "opendtk",
-			"source-layer": "transportation",
-			filter: ["all", ["==", "$type", "LineString"], ["in", "class", "minor"]],
-			layout: { "line-cap": "square", "line-join": "bevel" },
-			paint: {
-				"line-color": "#fff",
-				"line-width": 1,
-			},
-		},
-		{
-			id: "obcinska_cesta",
-			type: "line",
-			source: "opendtk",
-			"source-layer": "transportation",
-			filter: [
-				"all",
-				["==", "$type", "LineString"],
-				["in", "class", "tertiary"],
-			],
-			layout: { "line-cap": "square", "line-join": "bevel" },
-			paint: {
-				"line-color": "#000",
-				"line-gap-width": 2,
-			},
-		},
-		{
-			id: "drzavna_cesta",
-			type: "line",
-			source: "opendtk",
-			"source-layer": "transportation",
-			filter: [
-				"all",
-				["==", "$type", "LineString"],
-				["in", "class", "secondary"],
-			],
-			layout: { "line-cap": "square", "line-join": "bevel" },
-			paint: {
-				"line-color": "#000",
-				"line-gap-width": 2,
-			},
-		},
-		{
-			id: "regionalna_cesta",
-			type: "line",
-			source: "opendtk",
-			"source-layer": "transportation",
-			filter: [
-				"all",
-				["==", "$type", "LineString"],
-				["in", "class", "primary"],
-			],
-			layout: { "line-cap": "square", "line-join": "bevel" },
-			paint: {
-				"line-color": "#000",
-				"line-gap-width": 2,
-			},
-		},
-		{
-			id: "hitra_cesta",
-			type: "line",
-			source: "opendtk",
-			"source-layer": "transportation",
-			filter: ["all", ["==", "$type", "LineString"], ["in", "class", "trunk"]],
-			layout: { "line-cap": "square", "line-join": "bevel" },
-			paint: {
-				"line-color": "#000",
-				"line-gap-width": 2,
-			},
-		},
-		{
-			id: "avto_cesta",
-			type: "line",
-			source: "opendtk",
-			"source-layer": "transportation",
-			filter: [
-				"all",
-				["==", "$type", "LineString"],
-				["in", "class", "motorway"],
-			],
-			layout: { "line-cap": "square", "line-join": "bevel" },
-			paint: {
-				"line-color": "#000",
-				"line-gap-width": 2,
-			},
-		},
-		{
-			id: "cesta_bg",
-			type: "line",
-			source: "opendtk",
-			"source-layer": "transportation",
-			filter: [
-				"all",
-				["==", "$type", "LineString"],
-				[
-					"in",
-					"class",
-					"tertiary",
-					"secondary",
-					"primary",
-					"trunk",
-					"motorway",
-				],
-			],
-			layout: { "line-cap": "square", "line-join": "bevel" },
-			paint: {
-				"line-color": "#fff",
-				"line-width": 2,
-			},
-		},
-	] as LayerSpecification[]),
+	})) as LayerSpecification[],
 );

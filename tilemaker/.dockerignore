@@ -1,0 +1,3 @@
+# Inputs and generated tiles are mounted at runtime, never built into the image.
+tmp/
+data.mbtiles

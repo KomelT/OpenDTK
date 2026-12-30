@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="39 21 12 12">
+  <!-- DTK 25, vektorski preris, str. 1: os y=27 riše ločen sloj. -->
+  <path d="M45 22v5" fill="none" stroke="#141414" stroke-width="0.85" stroke-linejoin="miter" stroke-linecap="square" />
+  <circle cx="45" cy="29.1" r="1.7" fill="none" stroke="#141414" stroke-width="0.9"/>
+</svg>

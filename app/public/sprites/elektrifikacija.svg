@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="20" viewBox="0 0 12 20">
+  <!-- DTK 25, str. 1: centerline at (6,10), straight stem, single zigzag and open arrowhead. -->
+  <path d="M6 10V5.8l2.4 1.1L6 2.2m-1.6 2.2L6 2.2l2.1 1.2" fill="none"
+        stroke="#211e19" stroke-width="0.95" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

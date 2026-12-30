@@ -29,7 +29,7 @@ export class TopoScale implements IControl {
 	}
 
 	_onMove = () => {
-		this.updateScale(this._map, this._container, this.options);
+		this.updateScale(this._map, this._container);
 	};
 
 	/** {@inheritDoc IControl.onAdd} */
@@ -47,14 +47,19 @@ export class TopoScale implements IControl {
 
 		// Create scale control
 		const el2 = window.document.createElement("select");
+		el2.setAttribute("aria-label", "Izberi merilo");
+		const placeholder = new Option("Izberi merilo", "", true, true);
+		placeholder.disabled = true;
+		el2.add(placeholder);
 		for (const unit of ["5000", "10000", "25000", "50000"]) {
 			const option = window.document.createElement("option");
 			option.value = unit;
-			option.text = unit;
+			option.text = `1 : ${Number(unit).toLocaleString("sl-SI")}`;
 			el2.appendChild(option);
 		}
 		el2.onchange = () => {
 			this.goToScale(this._map, Number.parseInt(el2.value));
+			el2.value = "";
 		};
 		this._container.appendChild(el2);
 
@@ -84,7 +89,7 @@ export class TopoScale implements IControl {
 	 */
 	setUnit = (unit: Unit) => {
 		this.options.unit = unit;
-		this.updateScale(this._map, this._container, this.options);
+		this.updateScale(this._map, this._container);
 	};
 
 	getScale(map: LMap): number {
@@ -100,36 +105,21 @@ export class TopoScale implements IControl {
 		return maxMeters;
 	}
 
-	updateScale(map: LMap, container: HTMLElement, _options: ScaleControlOptions) {
+	updateScale(map: LMap, container: HTMLElement) {
 		const scale = this.getScale(map);
 
 		const scaleText = container.querySelector("p");
 
 		if (scaleText) {
-			scaleText.innerHTML = `1cm je ${Number.parseInt(scale.toString())} na zemljevidu`;
+			scaleText.textContent = `1 cm ≈ ${Math.round(scale)} m v naravi`;
 		}
 	}
 
-	goToScale(map: LMap, newScal: number) {
-		let scale = this.getScale(map);
-		const newScale = newScal / 100;
-
-		if (scale < newScale) {
-			while (
-				Number.parseInt(scale.toString()) < Number.parseInt(newScale.toString())
-			) {
-				scale = this.getScale(map);
-				map.setZoom(map.getZoom() - 0.001);
-			}
-		} else if (scale > newScale) {
-			while (
-				Number.parseInt(scale.toString()) > Number.parseInt(newScale.toString())
-			) {
-				scale = this.getScale(map);
-				map.setZoom(map.getZoom() + 0.001);
-			}
+	goToScale(map: LMap, denominator: number) {
+		const currentMeters = this.getScale(map);
+		const targetMeters = denominator / 100;
+		if (currentMeters > 0 && targetMeters > 0) {
+			map.setZoom(map.getZoom() + Math.log2(currentMeters / targetMeters));
 		}
-
-		console.log(map.getZoom());
 	}
 }

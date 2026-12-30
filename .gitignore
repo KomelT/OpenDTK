@@ -10,6 +10,7 @@ lerna-debug.log*
 # Folders
 tmp
 node_modules
+__pycache__/
 dist
 dist-ssr
 *.local

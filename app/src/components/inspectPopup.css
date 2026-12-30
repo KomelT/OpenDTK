@@ -1,0 +1,22 @@
+.dtk-inspect-popup {
+  box-sizing: border-box;
+  width: min(265px, calc(100vw - 44px));
+  overflow-wrap: anywhere;
+  color: #17212b;
+  font: 14px/1.4 system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.dtk-inspect-feature {
+  display: grid;
+  gap: 3px;
+  padding: 6px 0;
+  border-bottom: 1px solid #d5dbe0;
+}
+
+.dtk-inspect-feature:last-child { border-bottom: 0; }
+.dtk-inspect-feature strong { font-size: 16px; line-height: 1.25; }
+.dtk-inspect-feature small { color: #56616b; font-size: 11px; }
+.maplibregl-popup.dtk-inspect-popup-container,
+.dtk-inspect-popup-container .maplibregl-popup-content { pointer-events: none; }
+.dtk-inspect-popup-container .maplibregl-popup-content { padding: 5px 10px; }
