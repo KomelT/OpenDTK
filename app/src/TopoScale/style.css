@@ -1,7 +1,63 @@
+.maplibregl-ctrl-bottom-right:has(> .topo-scale) {
+  max-width: 100%;
+}
+
 .topo-scale {
-  width: 6cm;
-  height: 2cm;
-  background-color: #000;
-  color: #fff;
+  box-sizing: border-box;
+  width: min(300px, calc(100vw - 24px));
+  padding: 5px;
+  border: 1px solid #000;
+  background: #fffbf7;
+  color: #000;
   pointer-events: auto;
+  font-family: Arial, sans-serif;
+  line-height: 1.2;
+  max-width: calc(100% - 20px);
+}
+
+.topo-scale__nominal {
+  display: block;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.topo-scale__ruler {
+  display: block;
+  width: min(100%, 280px);
+  height: 48px;
+  overflow: visible;
+}
+
+.topo-scale__line,
+.topo-scale__tick {
+  fill: none;
+  stroke: #000;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.topo-scale__ground-label {
+  fill: #000;
+  font: 11px Arial, sans-serif;
+}
+
+.topo-scale__equivalence {
+  margin: 1px 0 6px;
+  font-size: 12px;
+}
+
+.topo-scale__selector {
+  display: block;
+  font-size: 12px;
+}
+
+.topo-scale__selector select {
+  max-width: 100%;
+  font: inherit;
+}
+
+@media print {
+  .topo-scale__selector {
+    display: none;
+  }
 }

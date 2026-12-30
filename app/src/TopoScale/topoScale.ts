@@ -1,125 +1,121 @@
-import type { ControlPosition, IControl, Map as LMap, Unit } from "maplibre-gl";
+import type { ControlPosition, IControl, Map as MapLibreMap } from "maplibre-gl";
 
-export interface ScaleControlOptions {
-	maxWidth?: number;
-	unit?: "imperial" | "metric" | "nautical";
-	updateWhenIdle?: boolean;
-}
+const CSS_PIXELS_PER_CM = 96 / 2.54;
+const PRESETS = [5_000, 10_000, 25_000, 50_000];
 
-const defaultOptions: ScaleControlOptions = {
-	maxWidth: 100,
-	unit: "metric",
-};
-
+/** Nominal screen scale control, adapted for native MapLibre GL. */
 export class TopoScale implements IControl {
-	_map!: LMap;
-	_container!: HTMLElement;
-	_dummyContainer!: HTMLElement;
-	options: ScaleControlOptions;
-
-	/**
-	 * @param options - the control's options
-	 */
-	constructor(options?: ScaleControlOptions) {
-		this.options = { ...defaultOptions, ...options };
-	}
+	private map?: MapLibreMap;
+	private container?: HTMLElement;
+	private scaleLabel?: HTMLElement;
+	private ruler?: SVGSVGElement;
+	private equivalence?: HTMLElement;
+	private select?: HTMLSelectElement;
 
 	getDefaultPosition(): ControlPosition {
-		return "bottom-left";
+		return "bottom-right";
 	}
 
-	_onMove = () => {
-		this.updateScale(this._map, this._container);
+	private onMove = () => this.update();
+
+	onAdd(map: MapLibreMap): HTMLElement {
+		this.map = map;
+		const container = document.createElement("section");
+		container.className = "maplibregl-ctrl topo-scale";
+		container.setAttribute("aria-label", "Merilo zemljevida");
+
+		this.scaleLabel = document.createElement("strong");
+		this.scaleLabel.className = "topo-scale__nominal";
+		container.append(this.scaleLabel);
+
+		this.ruler = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+		this.ruler.classList.add("topo-scale__ruler");
+		this.ruler.setAttribute("viewBox", "0 0 280 48");
+		this.ruler.setAttribute("role", "img");
+		this.ruler.setAttribute("aria-label", "Štiricentimetrsko merilo z delitvami");
+		container.append(this.ruler);
+
+		this.equivalence = document.createElement("p");
+		this.equivalence.className = "topo-scale__equivalence";
+		container.append(this.equivalence);
+
+		const label = document.createElement("label");
+		label.className = "topo-scale__selector";
+		label.textContent = "Izberi merilo ";
+		this.select = document.createElement("select");
+		this.select.setAttribute("aria-label", "Izberi merilo");
+		const placeholder = new Option("Izberi merilo", "");
+		this.select.add(placeholder);
+		for (const preset of PRESETS) {
+			this.select.add(new Option(`1 : ${preset.toLocaleString("sl-SI")}`, String(preset)));
+		}
+		this.select.addEventListener("change", this.onSelect);
+		label.append(this.select);
+		container.append(label);
+
+		this.container = container;
+		map.on("move", this.onMove);
+		this.update();
+		return container;
+	}
+
+	onRemove(): void {
+		this.map?.off("move", this.onMove);
+		this.select?.removeEventListener("change", this.onSelect);
+		this.container?.remove();
+		this.map = undefined;
+	}
+
+	private metersPerCm(): number {
+		const map = this.map;
+		if (!map) return 0;
+		const { x, y } = map.project(map.getCenter());
+		const left = map.unproject([x - CSS_PIXELS_PER_CM / 2, y]);
+		const right = map.unproject([x + CSS_PIXELS_PER_CM / 2, y]);
+		return left.distanceTo(right);
+	}
+
+	private onSelect = () => {
+		const denominator = Number(this.select?.value);
+		const map = this.map;
+		if (map && denominator > 0) {
+			const currentGroundMetersPerCm = this.metersPerCm();
+			const targetGroundMetersPerCm = denominator / 100;
+			if (currentGroundMetersPerCm > 0) {
+				map.setZoom(map.getZoom() + Math.log2(currentGroundMetersPerCm / targetGroundMetersPerCm));
+			}
+		}
+		if (this.select) this.select.value = "";
 	};
 
-	/** {@inheritDoc IControl.onAdd} */
-	onAdd(map: LMap) {
-		this._map = map;
+	private update(): void {
+		if (!this.map || !this.scaleLabel || !this.ruler || !this.equivalence) return;
+		const meters = this.metersPerCm();
+		const denominator = Math.round(meters * 100);
+		this.scaleLabel.textContent = `Merilo 1 : ${denominator.toLocaleString("sl-SI")}`;
+		const metersLabel = meters < 10 ? Number(meters.toFixed(2)) : Math.round(meters);
+		this.equivalence.textContent = `1 cm na karti je v naravi ${metersLabel} m`;
 
-		// Create the TopoScale control container
-		const el = window.document.createElement("div");
-		el.className = "topo-scale";
-		this._container = this._map.getContainer().appendChild(el);
-
-		// Create scale text
-		const el1 = window.document.createElement("p");
-		this._container.appendChild(el1);
-
-		// Create scale control
-		const el2 = window.document.createElement("select");
-		el2.setAttribute("aria-label", "Izberi merilo");
-		const placeholder = new Option("Izberi merilo", "", true, true);
-		placeholder.disabled = true;
-		el2.add(placeholder);
-		for (const unit of ["5000", "10000", "25000", "50000"]) {
-			const option = window.document.createElement("option");
-			option.value = unit;
-			option.text = `1 : ${Number(unit).toLocaleString("sl-SI")}`;
-			el2.appendChild(option);
-		}
-		el2.onchange = () => {
-			this.goToScale(this._map, Number.parseInt(el2.value));
-			el2.value = "";
+		const svg = this.ruler;
+		svg.replaceChildren();
+		const width = 4 * CSS_PIXELS_PER_CM;
+		const x0 = 5;
+		const baseline = 35;
+		const add = (name: string, attrs: Record<string, string>) => {
+			const el = document.createElementNS(svg.namespaceURI, name);
+			for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+			svg.append(el);
+			return el;
 		};
-		this._container.appendChild(el2);
-
-		this._dummyContainer = window.document.createElement("div");
-		this._dummyContainer.style.visibility = "hidden";
-		this._dummyContainer.style.width = "1cm";
-		this._map.getContainer().appendChild(this._dummyContainer);
-
-		this._map.on("move", this._onMove);
-		this._onMove();
-
-		return this._container;
-	}
-
-	/** {@inheritDoc IControl.onRemove} */
-	onRemove() {
-		this._container.remove();
-		this._dummyContainer.remove();
-		this._map.off("move", this._onMove);
-		this._map = undefined as unknown as LMap;
-	}
-
-	/**
-	 * Set the scale's unit of the distance
-	 *
-	 * @param unit - Unit of the distance (`'imperial'`, `'metric'` or `'nautical'`).
-	 */
-	setUnit = (unit: Unit) => {
-		this.options.unit = unit;
-		this.updateScale(this._map, this._container);
-	};
-
-	getScale(map: LMap): number {
-		const y = map._container.clientHeight / 2;
-		const x = map._container.clientWidth / 2;
-		const optWidth = this._dummyContainer.clientWidth;
-
-		const left = map.unproject([x - optWidth / 2, y]);
-		const right = map.unproject([x + optWidth / 2, y]);
-
-		const maxMeters = left.distanceTo(right);
-
-		return maxMeters;
-	}
-
-	updateScale(map: LMap, container: HTMLElement) {
-		const scale = this.getScale(map);
-
-		const scaleText = container.querySelector("p");
-
-		if (scaleText) {
-			scaleText.textContent = `1 cm ≈ ${Math.round(scale)} m v naravi`;
+		add("path", { d: `M${x0} ${baseline}H${x0 + width}`, class: "topo-scale__line" });
+		for (let i = 0; i <= 40; i++) {
+			const x = x0 + width * i / 40;
+			const tickHeight = i % 10 === 0 ? 13 : i % 5 === 0 ? 9 : 5;
+			add("path", { d: `M${x} ${baseline - tickHeight}V${baseline}`, class: "topo-scale__tick" });
 		}
-	}
-
-	goToScale(map: LMap, denominator: number) {
-		const currentMeters = this.getScale(map);
-		const targetMeters = denominator / 100;
-		if (currentMeters > 0 && targetMeters > 0) {
-			map.setZoom(map.getZoom() + Math.log2(currentMeters / targetMeters));
+		for (let i = 0; i <= 4; i++) {
+			const text = add("text", { x: String(x0 + width * i / 4), y: "17", "text-anchor": i === 0 ? "start" : "middle", class: "topo-scale__ground-label" });
+			text.textContent = `${metersLabel * i} m`;
 		}
 	}
 }

@@ -42,3 +42,15 @@ docker compose up -d --build --no-deps --force-recreate tileserver
 ```
 
 Omit `--dtm …` to publish the reviewed pilot only. Normal Tilemaker startup also publishes the elevation overlay, using `trigonometri-dtm.geojson` when present, even when `data.mbtiles` already exists.
+
+## Production updates
+
+For app, style, or Nginx changes, run from the OpenDTK checkout on Prod:
+
+```sh
+git pull --ff-only
+docker compose -f docker-compose.prod.yaml run --rm --build --no-deps app
+docker compose -f docker-compose.prod.yaml up -d --no-deps --force-recreate nginx
+```
+
+Keep `.env.prod` and `tilemaker/data.mbtiles` in place. The two tile-server URLs in `.env.prod` should use `https://opendtk.komelt.dev/tileserver`. The commands above do not run Tilemaker or regenerate contours. Only when the tileserver configuration or image changes, also recreate `tileserver` with `--build --no-deps --force-recreate`, then recreate Nginx so it resolves the new container address.

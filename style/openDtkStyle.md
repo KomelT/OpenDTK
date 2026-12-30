@@ -2,9 +2,9 @@
 
 OpenDTK je vektorska karta iz podatkov OSM in plastnic GURS, ne kopija geometrije državne karte. [Topografski ključ DTK 25](./topografski-znaki-za-dtk25-raster.pdf) pove, kateri znak sodi k objektu. [Originalni raster DTK 25](https://rkj.gitpage.si/rkj-maps/) je referenca za barve, debeline, napise in gostoto prikaza. Starost in generalizacija podatkov se med kartama razlikujeta; cilj je podobna berljivost, ne ujemanje vsake stavbe ali poti.
 
-## Primerjava v razvoju
+## Primerjava z originalnim rastrom
 
-Zaženi `docker compose up -d --build` in odpri karto prek `http://localhost/`. Z `↔️` odpreš drugi zemljevid in v izbirniku preklopiš med **Original DTK 25 (GURS)** in **Pregled vektorskih tajlov**. Oba pogleda uporabljata isto kamero. Raster se nalaga samo v razvojnem načinu prek Vite proxyja (zunanji strežnik ne pošilja CORS-glav); ne vgrajuje se v OpenDTK. Za nominalno merilo 1 : 25 000 uporabi izbirnik merila; na zaslonu gre za približek.
+Zaženi `docker compose up -d --build` in odpri karto prek `http://localhost/`. Z `↔️` odpreš drugi zemljevid in v izbirniku preklopiš med **Original DTK 25 (GURS)** in **Pregled vektorskih tajlov**. Oba pogleda uporabljata isto kamero. Primerjalni raster uporablja Vite proxy v razvoju in Nginx proxy v produkciji; ne vgrajuje se v OpenDTK. Privzeto je desno prikazan originalni DTK 25.
 
 | Preskusni pogled | Kaj primerjamo |
 | --- | --- |
@@ -12,6 +12,12 @@ Zaženi `docker compose up -d --build` in odpri karto prek `http://localhost/`. 
 | [Idrija](http://localhost/?lon=14.0288&lat=46.0016&zoom=13&tandem=true&dtk25=true) | Mestni napis, cestna hierarhija, vodotok in pobočja |
 | [Razdrto](http://localhost/?lon=14.0678&lat=45.7575&zoom=13&tandem=true&dtk25=true) | Vaški napisi, avtocesta A1, hitra cesta H4, priključki in vzporedna glavna cesta |
 | [Koper](http://localhost/?lon=13.7302&lat=45.5481&zoom=13&tandem=true&dtk25=true) | Dvojezični napis Koper / Capodistria, obala, pristanišče in stik pozidave z vodo |
+
+## Merilo na zaslonu
+
+Kontrola merila je prilagoditev za MapLibre vtičnika [Leaflet.TopoScale](https://github.com/KomelT/Leaflet.TopoScale), na osnovi revizije [`e91f740127ca77f9d7da0eaa67c969aa586c07a8`](https://github.com/KomelT/Leaflet.TopoScale/tree/e91f740127ca77f9d7da0eaa67c969aa586c07a8); izhodiščni [demo](https://komelt.github.io/Leaflet.TopoScale/) in zaslonska slika sta v dokumentaciji izvornega projekta. Ohranjen je značilni svetli panel s črnim robom, poudarjeno nominalno merilo, 0–4 cm ravnilo z delitvami, oznakami razdalje in izbiro prednastavitev; prilagoditev uporablja SVG/DOM, MapLibre geometrijo in ni odvisna od Leaflet ali dodatnega paketa. MIT licenca in navedba avtorja sta v `app/src/TopoScale/LICENSE`.
+
+Preračun uporablja 96 CSS px/in (37,795 CSS px/cm), ne fizičnega merjenja zaslona; zato je 1 : N nominalno merilo zaslona in je odvisno od nastavitev prikaza/zoom OS. Izbirnik 1 : 5.000, 1 : 10.000, 1 : 25.000 in 1 : 50.000 opravi en sam izračun spremembe zooma. Kontrola je spodaj desno; izbirnik se pri tiskanju skrije.
 
 ## Koordinatna mreža
 
