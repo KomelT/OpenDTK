@@ -6,7 +6,9 @@ Open implementation of Slovenian map DTK 25 (Državna Topografska Karta 1:25000)
 
 ## Development preview
 
-Copy `.env.sample` to `.env.dev` if it does not exist, then run `docker compose up -d --build` and open <http://localhost/>. The first run generates vector tiles if `tilemaker/data.mbtiles` is missing. In the split view (`↔️`), choose **Original DTK 25 (GURS)** to compare the live style to the reference raster. Hover over the OpenDTK map to identify a visible feature, or use **Pregled vektorskih tajlov** for the raw tile attributes.
+Copy `.env.sample` to `.env.dev` if it does not exist, then run `docker compose up -d --build` and open <http://localhost/>. The first run generates vector tiles if `tilemaker/data.mbtiles` is missing. In the split view (`↔️`), **Original DTK 25 (GURS)** is shown on the right by default, both locally and in production. Choose **Pregled vektorskih tajlov** to inspect raw tile attributes. Hover over the OpenDTK map to identify a visible feature.
+
+The right-hand raster is for visual comparison only. Vite (development) and Nginx (production) proxy the same `/dtk25-reference/` PNG requests to the existing GURS raster mirror at `gis.komelt.dev`; no raster files are bundled or regenerated.
 
 See the [style notes and reference views](style/openDtkStyle.md) and [repository instructions](AGENTS.md). Style-only changes do not require new vector tiles.
 

@@ -10,8 +10,11 @@ export function getCordsFromSearchParam(
 	};
 }
 
-export function getBooleanSearchParam(param: string): boolean {
-  return getSearchParam(param) === "true";
+export function getBooleanSearchParam(param: string, defaultValue = false): boolean {
+	const value = getSearchParam(param);
+	if (value === "true") return true;
+	if (value === "false") return false;
+	return defaultValue;
 }
 
 function getSearchParam(param: string): string {

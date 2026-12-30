@@ -63,12 +63,12 @@ function MainInspectControl() {
 export function MapC() {
   const [viewState, setViewState] = useState(() => getCordsFromSearchParam(13.733635, 45.842433, 14));
   const [tandem, setTandem] = useState(() => getBooleanSearchParam('tandem'));
-  const [reference, setReference] = useState(() => import.meta.env.DEV && getBooleanSearchParam('dtk25'));
+  const [reference, setReference] = useState(() => getBooleanSearchParam('dtk25', true));
 
   useEffect(() => {
     const url = new URL(window.location.href);
     url.searchParams.set('tandem', String(tandem));
-    if (import.meta.env.DEV) url.searchParams.set('dtk25', String(reference));
+    url.searchParams.set('dtk25', String(reference));
     window.history.replaceState(null, '', url.toString());
   }, [tandem, reference]);
 
@@ -110,15 +110,13 @@ export function MapC() {
             <GeolocateControl />
             {!reference && <InspectControl />}
           </MapLibre>
-          {import.meta.env.DEV && (
-            <label style={{ position: "absolute", top: 10, left: 10, background: "white", color: "black", padding: 6 }}>
-              Primerjava: {" "}
-              <select value={reference ? 'dtk25' : 'inspect'} onChange={(event) => setReference(event.target.value === 'dtk25')}>
-                <option value="inspect">Pregled vektorskih tajlov</option>
-                <option value="dtk25">Original DTK 25 (GURS)</option>
-              </select>
-            </label>
-          )}
+          <label style={{ position: "absolute", top: 10, left: 10, background: "white", color: "black", padding: 6 }}>
+            Primerjava: {" "}
+            <select value={reference ? 'dtk25' : 'inspect'} onChange={(event) => setReference(event.target.value === 'dtk25')}>
+              <option value="dtk25">Original DTK 25 (GURS)</option>
+              <option value="inspect">Pregled vektorskih tajlov</option>
+            </select>
+          </label>
         </section>
       )}
     </div>
